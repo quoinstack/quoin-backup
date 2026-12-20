@@ -70,3 +70,31 @@ def test_safe_dsn_with_password_but_no_username() -> None:
 def test_safe_dsn_brackets_ipv6_host_and_omits_port() -> None:
     facts = DatabaseFacts(database="appdb", host="2001:db8::1", username="app")
     assert facts.safe_dsn == "postgresql://app@[2001:db8::1]/appdb"
+
+
+@pytest.mark.parametrize(
+    "dsn",
+    [
+        "postgresql+psycopg://app:secret@db.example:5432/appdb",
+        "postgres+asyncpg://app@db.example/appdb",
+        "postgresql+psycopg2://app@db.example/appdb",
+    ],
+)
+def test_from_dsn_accepts_postgres_driver_suffix(dsn: str) -> None:
+    facts = DatabaseFacts.from_dsn(dsn)
+    assert facts.database == "appdb"
+    assert facts.host == "db.example"
+    assert facts.username == "app"
+
+
+@pytest.mark.parametrize(
+    "dsn", ["mysql+asyncmy://app:secret@db.example/appdb", "sqlite+aiosqlite:///app.db"]
+)
+def test_from_dsn_rejects_non_postgres_driver_suffix(dsn: str) -> None:
+    with pytest.raises(BackupError, match="expected a postgresql:// or postgres://"):
+        DatabaseFacts.from_dsn(dsn)
+
+
+def test_from_dsn_rejects_empty_driver_suffix() -> None:
+    with pytest.raises(BackupError, match="driver suffix is empty"):
+        DatabaseFacts.from_dsn("postgresql+://db.example/appdb")

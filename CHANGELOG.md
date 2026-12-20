@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `redact_secret` now matches percent-encoded forms case-insensitively per
+  hex digit, so upper-, lower- and partially mixed-case encodings all redact.
+
+### Changed
+
+- `DatabaseFacts.from_dsn` accepts PostgreSQL driver-suffixed schemes
+  (`postgresql+psycopg`, `postgres+asyncpg`, ...); non-PostgreSQL schemes
+  are rejected clearly.
+- pg_dump runs with `stdin=DEVNULL`, so it cannot hang on or consume
+  interactive input.
+- `__version__` is read from installed distribution metadata; the
+  `pyproject.toml` version is the single source of truth.
+- Manifest docs state that the producer owns the shared `dump` entry while
+  hosts own their additional payload fields.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

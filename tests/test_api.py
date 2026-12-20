@@ -1,10 +1,20 @@
 from __future__ import annotations
 
+import tomllib
+from importlib.metadata import version
+from pathlib import Path
+
 import quoin_backup
 
 
-def test_version() -> None:
-    assert quoin_backup.__version__ == "0.1.0"
+def test_version_comes_from_installed_metadata() -> None:
+    assert quoin_backup.__version__ == version("quoin-backup")
+
+
+def test_version_matches_pyproject() -> None:
+    pyproject = Path(__file__).parents[1] / "pyproject.toml"
+    metadata = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    assert quoin_backup.__version__ == metadata["project"]["version"]
 
 
 def test_every_export_exists() -> None:

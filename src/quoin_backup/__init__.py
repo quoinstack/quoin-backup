@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from importlib.metadata import version
+
 from quoin_backup.cli import build_parser, run_backup
 from quoin_backup.config import (
     DEFAULT_BACKUP_DIR_ENV_VAR,
@@ -30,7 +32,7 @@ from quoin_backup.producer import BackupResult, ManifestContext, create_backup
 from quoin_backup.redaction import redact_secret
 from quoin_backup.staging import BackupStaging, FileDigest, ensure_output_dir, hash_file
 
-__version__ = "0.1.0"
+__version__ = version("quoin-backup")
 
 __all__ = [
     "DEFAULT_BACKUP_DIR_ENV_VAR",

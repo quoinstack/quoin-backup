@@ -26,7 +26,13 @@ def pg_dump_major(
 ) -> int:
     """Major version of the pg_dump binary, parsed from --version."""
     try:
-        completed = runner([binary, "--version"], capture_output=True, text=True, check=False)
+        completed = runner(
+            [binary, "--version"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
     except OSError as exc:
         raise BackupError(f"could not run pg_dump ({binary}): {exc}") from exc
     if completed.returncode != 0:

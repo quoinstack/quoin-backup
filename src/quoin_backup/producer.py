@@ -118,7 +118,14 @@ def create_backup(
         argv = pg_dump_argv(binary, staged_dump, facts)
         env = pg_dump_env(facts, environ=environ)
         try:
-            completed = runner(argv, env=env, capture_output=True, text=True, check=False)
+            completed = runner(
+                argv,
+                stdin=subprocess.DEVNULL,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
         except OSError as exc:
             raise BackupError(f"could not run pg_dump ({binary}): {exc}") from exc
         if completed.returncode != 0:

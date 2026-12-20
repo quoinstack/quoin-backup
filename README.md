@@ -67,9 +67,11 @@ are deployment-profile concerns (ADR 0006), never this package.
 ## Manifest envelope
 
 The envelope is `format_version`, `app_version`, `created_at`, `method`
-and `separate_custody`. Host payload keys such as `dump`, `attachments`
-or `databases` are merged unchanged after it. The package does not freeze
-host-specific fields and does not rename existing ones.
+and `separate_custody`. The producer owns the shared `dump` entry
+(`file`, `sha256`, `size_bytes`); additional host payload keys such as
+`attachments` or `databases` are merged unchanged after it, and a host hook
+cannot replace `dump`. The package does not freeze host-specific fields and
+does not rename existing ones.
 
 ## Secrets
 

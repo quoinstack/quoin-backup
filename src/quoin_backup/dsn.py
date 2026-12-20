@@ -26,18 +26,26 @@ class DatabaseFacts:
 
     @classmethod
     def from_dsn(cls, dsn: str) -> DatabaseFacts:
-        """Parse a postgresql:// (or postgres://) URL.
+        """Parse a PostgreSQL URL, with or without a driver suffix.
 
-        Errors never echo the DSN, because the DSN may carry a password.
+        Accepts postgresql:// and postgres:// (for example
+        postgresql+psycopg://); the driver suffix is ignored because the
+        producer passes discrete connection flags. Errors never echo the
+        DSN, because the DSN may carry a password.
         """
         try:
             parts = urlsplit(dsn)
         except ValueError as exc:
             raise BackupError("invalid PostgreSQL connection URL") from exc
-        if parts.scheme not in _PG_SCHEMES:
+        base_scheme, separator, driver = parts.scheme.partition("+")
+        if base_scheme not in _PG_SCHEMES:
             raise BackupError(
-                "invalid PostgreSQL connection URL: expected a postgresql:// or postgres:// scheme"
+                "invalid PostgreSQL connection URL: expected a postgresql:// or "
+                "postgres:// scheme (a driver suffix such as postgresql+psycopg "
+                "is allowed)"
             )
+        if separator and not driver:
+            raise BackupError("invalid PostgreSQL connection URL: the driver suffix is empty")
         database = unquote(parts.path.lstrip("/")) if parts.path else ""
         if not database:
             raise BackupError(

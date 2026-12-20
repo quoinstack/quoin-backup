@@ -22,10 +22,14 @@ def _completed(
 
 
 def test_pg_dump_major_parses_stdout() -> None:
+    seen: dict[str, object] = {}
+
     def runner(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        seen.update(kwargs)
         return _completed(argv, stdout="pg_dump (PostgreSQL) 18.1)\n")
 
     assert pg_dump_major("pg_dump", runner=runner) == 18
+    assert seen["stdin"] is subprocess.DEVNULL
 
 
 def test_pg_dump_major_parses_stderr_fallback() -> None:

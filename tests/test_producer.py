@@ -83,6 +83,7 @@ def test_create_backup_happy_path(tmp_path: Path) -> None:
     assert FACTS.password not in " ".join(argv)
     assert quote(FACTS.password, safe="") not in " ".join(argv)
     assert kwargs["env"] == {"PGPASSWORD": FACTS.password}
+    assert kwargs["stdin"] is subprocess.DEVNULL
     assert FACTS.password not in result.manifest_path.read_text(encoding="utf-8")
 
 

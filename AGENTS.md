@@ -41,8 +41,9 @@ this repo stays standalone and never imports a host.
 - The database password must never appear in argv, a manifest, a log line,
   an exception message or a repr. It goes only into `PGPASSWORD`; scrub raw
   and percent-encoded forms, longest first.
-- Only the manifest common envelope is owned here. Host payload fields are
-  merged unchanged, never renamed or frozen.
+- Only the manifest common envelope and the producer's shared `dump`
+  entry are owned here. Host payload fields are merged unchanged, never
+  renamed or frozen.
 - Keep producer behavior generic: no scheduler, retention, encryption,
   off-host shipping, dead-man alerting, estate hostname or backup-tool
   specific (ADR 0006).
