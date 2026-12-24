@@ -9,10 +9,12 @@ encryption or off-host shipping is imported.
 
 ## Status
 
-Local package, not yet published. The repository is prepared for public PyPI
-via Trusted Publishing (ADR 0020); no PyPI project, Trusted Publisher or host
-pin exists yet. Install once a release is published with
-`pip install quoin-backup` (or `uv add quoin-backup`).
+Published to PyPI: `quoin-backup` 0.1.0
+(<https://pypi.org/project/quoin-backup/0.1.0/>). Install it with
+`pip install quoin-backup` (or `uv add quoin-backup`). Releases are cut from
+the `quoin-backup-v<version>` tag and published by Trusted Publishing from
+the protected `pypi-quoin-backup` environment (ADR 0020); five host apps
+currently pin `quoin-backup==0.1.0`.
 
 ## Links
 

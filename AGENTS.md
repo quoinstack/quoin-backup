@@ -3,9 +3,10 @@
 ## Purpose
 
 Quoin is the ecosystem's shared, framework-free backup producer helpers
-library (distribution `quoin-backup`, import package `quoin_backup`). Host
-apps consume it as an exact-pinned dependency once a release is published;
-this repo stays standalone and never imports a host.
+library (distribution `quoin-backup`, import package `quoin_backup`). Five
+host apps currently pin `quoin-backup==0.1.0` (the published PyPI release) as
+an exact-pinned dependency; this repo stays standalone and never imports a
+host.
 
 ## Repository layout
 
