@@ -23,8 +23,13 @@ from quoin_backup.manifest import (
     build_manifest,
     manifest_json,
 )
-from quoin_backup.pg_dump import Runner, check_pg_dump_major, pg_dump_argv, pg_dump_env
-from quoin_backup.redaction import redact_secret
+from quoin_backup.pg_dump import (
+    Runner,
+    _run_pg_dump,
+    check_pg_dump_major,
+    pg_dump_argv,
+    pg_dump_env,
+)
 from quoin_backup.staging import BackupStaging, FileDigest, ensure_output_dir
 
 
@@ -117,25 +122,13 @@ def create_backup(
         staged_dump = staging.stage(dump_path.name)
         argv = pg_dump_argv(binary, staged_dump, facts)
         env = pg_dump_env(facts, environ=environ)
-        try:
-            completed = runner(
-                argv,
-                stdin=subprocess.DEVNULL,
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-        except OSError as exc:
-            raise BackupError(f"could not run pg_dump ({binary}): {exc}") from exc
-        if completed.returncode != 0:
-            detail = redact_secret(
-                (completed.stderr or completed.stdout or "").strip(), facts.password
-            )
-            raise BackupError(
-                f"pg_dump failed with exit code {completed.returncode}"
-                + (f": {detail}" if detail else "")
-            )
+        _run_pg_dump(
+            binary,
+            argv,
+            secret=facts.password,
+            runner=runner,
+            env=env,
+        )
         if not staged_dump.is_file():
             raise BackupError("pg_dump exited 0 but produced no dump file")
         if staged_dump.stat().st_size == 0:

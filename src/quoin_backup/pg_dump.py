@@ -18,6 +18,40 @@ _PG_DUMP_VERSION_RE = re.compile(r"pg_dump \(PostgreSQL\) (\d+)")
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
+def _run_pg_dump(
+    binary: str,
+    argv: Sequence[str],
+    *,
+    secret: str | None = None,
+    runner: Runner = subprocess.run,
+    env: Mapping[str, str] | None = None,
+    failure_label: str = "pg_dump",
+) -> subprocess.CompletedProcess[str]:
+    """Run pg_dump argv, mapping launch errors and failures to BackupError.
+
+    Error text is redacted with *secret* before it reaches the exception.
+    """
+    kwargs: dict[str, object] = {
+        "stdin": subprocess.DEVNULL,
+        "capture_output": True,
+        "text": True,
+        "check": False,
+    }
+    if env is not None:
+        kwargs["env"] = env
+    try:
+        completed = runner(argv, **kwargs)
+    except OSError as exc:
+        raise BackupError(f"could not run pg_dump ({binary}): {exc}") from exc
+    if completed.returncode != 0:
+        detail = redact_secret((completed.stderr or completed.stdout or "").strip(), secret)
+        raise BackupError(
+            f"{failure_label} failed with exit code {completed.returncode}"
+            + (f": {detail}" if detail else "")
+        )
+    return completed
+
+
 def pg_dump_major(
     binary: str,
     *,
@@ -25,22 +59,13 @@ def pg_dump_major(
     runner: Runner = subprocess.run,
 ) -> int:
     """Major version of the pg_dump binary, parsed from --version."""
-    try:
-        completed = runner(
-            [binary, "--version"],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError as exc:
-        raise BackupError(f"could not run pg_dump ({binary}): {exc}") from exc
-    if completed.returncode != 0:
-        detail = redact_secret((completed.stderr or completed.stdout or "").strip(), secret)
-        raise BackupError(
-            f"pg_dump --version failed with exit code {completed.returncode}"
-            + (f": {detail}" if detail else "")
-        )
+    completed = _run_pg_dump(
+        binary,
+        [binary, "--version"],
+        secret=secret,
+        runner=runner,
+        failure_label="pg_dump --version",
+    )
     match = _PG_DUMP_VERSION_RE.search(completed.stdout or "") or _PG_DUMP_VERSION_RE.search(
         completed.stderr or ""
     )
