@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -15,6 +15,8 @@ from quoin_backup import (
     DatabaseFacts,
     ManifestContext,
     create_backup,
+    normalize_utc,
+    unique_run_stamp,
 )
 
 NOW = datetime(2026, 12, 20, 12, 0, 0, 123456, tzinfo=UTC)
@@ -218,6 +220,45 @@ def test_create_backup_avoids_dump_stamp_collision(tmp_path: Path) -> None:
     runner, _ = _dump_runner()
     result = _create(tmp_path, runner)
     assert result.dump.path.name == "20261220T120000-123456Z-1-database.dump"
+
+
+def test_unique_run_stamp_formats_and_normalizes_created(tmp_path: Path) -> None:
+    offset = datetime(2026, 12, 20, 14, 0, 0, 123456, tzinfo=timezone(timedelta(hours=2)))
+    naive = datetime(2026, 12, 20, 12, 0, 0, 123456)
+    assert unique_run_stamp(tmp_path, offset, ("database.dump",)) == "20261220T120000-123456Z"
+    assert unique_run_stamp(tmp_path, naive, ("database.dump",)) == "20261220T120000-123456Z"
+
+
+def test_normalize_utc_handles_naive_aware_and_default() -> None:
+    naive = datetime(2026, 12, 20, 12, 0, 0, 123456)
+    offset = datetime(2026, 12, 20, 14, 0, 0, 123456, tzinfo=timezone(timedelta(hours=2)))
+    assert normalize_utc(naive) == datetime(2026, 12, 20, 12, 0, 0, 123456, tzinfo=UTC)
+    assert normalize_utc(offset) == datetime(2026, 12, 20, 12, 0, 0, 123456, tzinfo=UTC)
+    assert normalize_utc().tzinfo == UTC
+
+
+def test_unique_run_stamp_skips_manifest_collision(tmp_path: Path) -> None:
+    (tmp_path / "20261220T120000-123456Z-manifest.json").write_text("{}", encoding="utf-8")
+    assert unique_run_stamp(tmp_path, NOW, ("database.dump",)) == "20261220T120000-123456Z-1"
+
+
+def test_unique_run_stamp_checks_every_artifact_name(tmp_path: Path) -> None:
+    (tmp_path / "20261220T120000-123456Z-attachments.tar.gz").write_bytes(b"old")
+    names = ("database.dump", "attachments.tar.gz")
+    assert unique_run_stamp(tmp_path, NOW, names) == "20261220T120000-123456Z-1"
+
+
+def test_unique_run_stamp_accepts_single_artifact_name(tmp_path: Path) -> None:
+    (tmp_path / "20261220T120000-123456Z-database.dump").write_bytes(b"old")
+    assert unique_run_stamp(tmp_path, NOW, "database.dump") == "20261220T120000-123456Z-1"
+
+
+def test_unique_run_stamp_advances_past_existing_suffixes(tmp_path: Path) -> None:
+    (tmp_path / "20261220T120000-123456Z-manifest.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "20261220T120000-123456Z-1-database.dump").write_bytes(b"old")
+    (tmp_path / "20261220T120000-123456Z-2-attachments.tar.gz").write_bytes(b"old")
+    names = ("database.dump", "attachments.tar.gz")
+    assert unique_run_stamp(tmp_path, NOW, names) == "20261220T120000-123456Z-3"
 
 
 def test_create_backup_normalizes_naive_now(tmp_path: Path) -> None:

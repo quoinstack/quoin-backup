@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `unique_run_stamp` and `normalize_utc`: public helpers for host-created
+  extra artifacts, returning a collision-free UTC run stamp across multiple
+  artifact names (and the manifest) while sharing the producer's timestamp
+  normalization.
+
 ### Fixed
 
 - `redact_secret` now matches percent-encoded forms case-insensitively per

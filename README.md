@@ -41,7 +41,9 @@ print(result.manifest_path)
 Hosts pass their own server version, environment variable names and manifest
 extras. A host hook can stage extra artifacts through
 `ManifestContext.staging` and merge extra payload fields; it cannot replace
-the shared `dump` entry.
+the shared `dump` entry. Hosts that create their own extra artifact names use
+`unique_run_stamp(output_dir, created, artifact_names)` (and `normalize_utc`)
+to get the same collision-suffixed UTC stamp as the producer.
 
 ## Shared surface
 
@@ -56,6 +58,8 @@ the shared `dump` entry.
 - Staged writes, SHA-256 and size, atomic publish, manifest-last ordering and
   failed-run cleanup.
 - Manifest common envelope, JSON rendering and the producer/CLI skeleton.
+- Shared UTC normalization and collision-free run stamps for host-created
+  extra artifacts (`normalize_utc`, `unique_run_stamp`).
 
 ## Host-owned surface
 
@@ -98,7 +102,8 @@ names and defaults; the standalone defaults are `QUOIN_PG_DUMP_BIN` and
   - `pg_dump.py` -- version checks, argv and child env.
   - `staging.py` -- `hash_file`, `BackupStaging`, `ensure_output_dir`.
   - `manifest.py` -- envelope, `build_manifest`, `manifest_json`.
-  - `producer.py` -- `create_backup`, `BackupResult`, `ManifestContext`.
+  - `producer.py` -- `create_backup`, `BackupResult`, `ManifestContext`,
+    `normalize_utc`, `unique_run_stamp`.
   - `cli.py` -- `build_parser`, `run_backup`.
 - `tests/` -- unit tests with temp directories, mocked subprocesses and
   synthetic dump bytes; no real database or secret is used.

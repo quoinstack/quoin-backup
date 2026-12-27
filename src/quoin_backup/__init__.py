@@ -28,7 +28,13 @@ from quoin_backup.pg_dump import (
     pg_dump_env,
     pg_dump_major,
 )
-from quoin_backup.producer import BackupResult, ManifestContext, create_backup
+from quoin_backup.producer import (
+    BackupResult,
+    ManifestContext,
+    create_backup,
+    normalize_utc,
+    unique_run_stamp,
+)
 from quoin_backup.redaction import redact_secret
 from quoin_backup.staging import BackupStaging, FileDigest, ensure_output_dir, hash_file
 
@@ -56,6 +62,7 @@ __all__ = [
     "ensure_output_dir",
     "hash_file",
     "manifest_json",
+    "normalize_utc",
     "pg_dump_argv",
     "pg_dump_env",
     "pg_dump_major",
@@ -63,5 +70,6 @@ __all__ = [
     "resolve_output_dir",
     "resolve_pg_dump",
     "run_backup",
+    "unique_run_stamp",
     "utc_timestamp",
 ]

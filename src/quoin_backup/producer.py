@@ -54,20 +54,34 @@ class ManifestContext:
     staging: BackupStaging
 
 
-def _utc(value: datetime | None) -> datetime:
+def normalize_utc(value: datetime | None = None) -> datetime:
+    """Normalize an optional datetime to an aware UTC datetime.
+
+    Naive datetimes are treated as UTC; None means the current UTC time.
+    """
     created = value if value is not None else datetime.now(UTC)
     if created.tzinfo is None:
         created = created.replace(tzinfo=UTC)
     return created.astimezone(UTC)
 
 
-def _unique_stamp(output_dir: Path, created: datetime, dump_name: str) -> str:
-    stamp = created.strftime("%Y%m%dT%H%M%S-%fZ")
+def unique_run_stamp(
+    output_dir: Path,
+    created: datetime,
+    artifact_names: str | Sequence[str] = (),
+) -> str:
+    """Return a UTC run stamp whose artifact and manifest names are free.
+
+    Candidate files are ``<stamp>-<name>`` for every artifact name (a
+    single string is treated as one name) plus ``<stamp>-manifest.json``.
+    If any exists, ``-1``, ``-2`` ... is appended to the stamp until all
+    names are free. ``created`` is normalized to UTC first.
+    """
+    stamp = normalize_utc(created).strftime("%Y%m%dT%H%M%S-%fZ")
+    names = (artifact_names,) if isinstance(artifact_names, str) else tuple(artifact_names)
     run_stamp = stamp
     suffix = 0
-    while (output_dir / f"{run_stamp}-manifest.json").exists() or (
-        output_dir / f"{run_stamp}-{dump_name}"
-    ).exists():
+    while any((output_dir / f"{run_stamp}-{name}").exists() for name in (*names, "manifest.json")):
         suffix += 1
         run_stamp = f"{stamp}-{suffix}"
     return run_stamp
@@ -103,7 +117,7 @@ def create_backup(
     supplied staging object and add payload fields to the manifest. The
     shared dump entry cannot be replaced.
     """
-    created = _utc(now)
+    created = normalize_utc(now)
     binary = resolve_pg_dump(pg_dump_bin, env_var=pg_dump_env_var, environ=environ)
     if server_version_num is not None:
         check_pg_dump_major(
@@ -114,7 +128,7 @@ def create_backup(
             runner=runner,
         )
     output_dir = ensure_output_dir(output_dir)
-    run_stamp = _unique_stamp(output_dir, created, dump_name)
+    run_stamp = unique_run_stamp(output_dir, created, (dump_name,))
     dump_path = output_dir / f"{run_stamp}-{dump_name}"
     manifest_path = output_dir / f"{run_stamp}-manifest.json"
     staging = BackupStaging(output_dir)

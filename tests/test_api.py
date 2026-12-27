@@ -23,5 +23,10 @@ def test_every_export_exists() -> None:
         assert hasattr(quoin_backup, name), name
 
 
+def test_unique_stamp_helpers_are_exported() -> None:
+    assert "unique_run_stamp" in quoin_backup.__all__
+    assert "normalize_utc" in quoin_backup.__all__
+
+
 def test_backup_error_is_an_exception() -> None:
     assert issubclass(quoin_backup.BackupError, Exception)
